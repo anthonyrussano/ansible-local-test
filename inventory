@@ -1,0 +1,12 @@
+[windows:vars]
+ansible_port=5985
+ansible_connection=winrm
+ansible_winrm_transport=ntlm
+ansible_winrm_server_cert_validation=ignore
+ansible_user=russanoa@chop.edu
+
+[windows:children]
+laptop
+
+[laptop]
+anthony_laptop ansible_host=C01803683D2B.chop.edu

@@ -1,0 +1,68 @@
+---
+- name: Download and Install Power BI Desktop
+  hosts: windows
+  gather_facts: yes
+  connection: winrm
+  vars:
+    powerbi_download_url: "https://download.microsoft.com/download/8/8/0/880BCA75-79DD-466A-927D-1ABF1F5454B0/PBIDesktopSetup_x64.exe"
+    powerbi_installer: "{{ ansible_env.TEMP }}\\PBIDesktopSetup_x64.exe"
+
+  tasks:
+    - name: Check if Power BI Desktop is already installed
+      win_reg_stat:
+        path: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{AC76BA86-1033-FFFF-7760-0C0F074E4100}
+        name: DisplayName
+      register: powerbi_installed
+
+    - name: Display current installation status
+      debug:
+        msg: "Power BI Desktop is {{ 'already installed' if powerbi_installed.exists else 'not installed' }}"
+
+    - name: Create temporary directory for download
+      win_file:
+        path: "{{ ansible_env.TEMP }}\\PowerBI"
+        state: directory
+      when: not powerbi_installed.exists
+
+    - name: Download Power BI Desktop installer
+      win_get_url:
+        url: "{{ powerbi_download_url }}"
+        dest: "{{ powerbi_installer }}"
+        timeout: 300
+      register: download_result
+      when: not powerbi_installed.exists
+
+    - name: Display download status
+      debug:
+        msg: "Download completed: {{ download_result.dest }}"
+      when: not powerbi_installed.exists and download_result is succeeded
+
+    - name: Install Power BI Desktop silently
+      win_package:
+        path: "{{ powerbi_installer }}"
+        arguments: '/S'
+        state: present
+        wait_for_install_completion: true
+      register: install_result
+      when: not powerbi_installed.exists
+
+    - name: Display installation result
+      debug:
+        msg: "Power BI Desktop installation {{ 'completed successfully' if install_result is succeeded else 'failed' }}"
+      when: not powerbi_installed.exists
+
+    - name: Clean up installer file
+      win_file:
+        path: "{{ powerbi_installer }}"
+        state: absent
+      when: not powerbi_installed.exists
+
+    - name: Verify installation
+      win_reg_stat:
+        path: HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{AC76BA86-1033-FFFF-7760-0C0F074E4100}
+        name: DisplayName
+      register: powerbi_verify
+
+    - name: Final status
+      debug:
+        msg: "Power BI Desktop is now {{ 'installed and ready to use' if powerbi_verify.exists else 'not properly installed - please check manually' }}"

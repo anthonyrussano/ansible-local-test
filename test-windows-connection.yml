@@ -1,0 +1,16 @@
+---
+- name: Test Windows Connection
+  hosts: windows_host
+  gather_facts: no
+  tasks:
+    - name: Test basic connectivity
+      win_ping:
+      
+    - name: Get Windows version
+      win_shell: |
+        Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion
+      register: windows_info
+      
+    - name: Display Windows info
+      debug:
+        var: windows_info.stdout
